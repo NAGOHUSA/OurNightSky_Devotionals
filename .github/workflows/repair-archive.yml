@@ -1,0 +1,30 @@
+name: Check the archive
+on:
+  push:
+    branches: [archive-check]
+    paths: [repair-run.txt]
+permissions:
+  contents: write
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "20" }
+      - run: npm ci
+      - name: Check and correct
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          TZ: UTC
+        run: |
+          set -a; . ./repair-run.txt; set +a
+          node repair-archive.js
+          node build-archive.js
+      - name: Save on this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A devotionals archive.json repair-report.json
+          git commit -m "Archive check: results" && git push origin HEAD:archive-check
