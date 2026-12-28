@@ -22,9 +22,10 @@ jobs:
           set -a; . ./repair-run.txt; set +a
           node repair-archive.js
           node build-archive.js
+          TEST=true TARGET_DATE=2026-12-28 node generate-our-night-sky.js
       - name: Save on this branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A devotionals archive.json repair-report.json
-          git commit -m "Archive check: results" && git push origin HEAD:archive-check
+          git diff --cached --quiet || git commit -m "Archive check: results" && git push origin HEAD:archive-check

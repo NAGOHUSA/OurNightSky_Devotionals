@@ -73,7 +73,7 @@ export function hardProblems(md) {
 }
 
 // === The real sky ===
-const STARS = { Sirius: [6.752, -16.72], Betelgeuse: [5.919, 7.41], Rigel: [5.242, -8.2], Capella: [5.278, 46.0], Aldebaran: [4.599, 16.51], Procyon: [7.655, 5.22], Pollux: [7.755, 28.03], Regulus: [10.139, 11.97], Spica: [13.42, -11.16], Arcturus: [14.261, 19.18], Vega: [18.616, 38.78], Altair: [19.846, 8.87], Deneb: [20.69, 45.28], Antares: [16.49, -26.43], Fomalhaut: [22.961, -29.62], Polaris: [2.53, 89.26], "the Pleiades": [3.79, 24.1], "Orion's Belt": [5.603, -1.2], "the Big Dipper": [12.2, 56], "Cassiopeia": [1.0, 60.5], "the Andromeda Galaxy": [0.712, 41.27] };
+const STARS = { Sirius: [6.752, -16.72], Betelgeuse: [5.919, 7.41], Rigel: [5.242, -8.2], Capella: [5.278, 46.0], Aldebaran: [4.599, 16.51], Procyon: [7.655, 5.22], Pollux: [7.755, 28.03], Regulus: [10.139, 11.97], Spica: [13.42, -11.16], Arcturus: [14.261, 19.18], Vega: [18.616, 38.78], Altair: [19.846, 8.87], Deneb: [20.69, 45.28], Antares: [16.49, -26.43], Fomalhaut: [22.961, -29.62], Polaris: [2.53, 89.26], "the Pleiades": [3.79, 24.1], "Orion's Belt": [5.603, -1.2], "the Big Dipper": [12.2, 56], "Cassiopeia": [1.0, 60.5], "the Andromeda Galaxy": [0.712, 41.27], "Corona Borealis": [15.75, 28], "the Great Square of Pegasus": [23.4, 21.5], "Perseus": [3.4, 48], "Leo": [10.6, 16], "Scorpius": [16.8, -31], "the Teapot of Sagittarius": [18.4, -29] };
 const SHOWERS = [["Quadrantids", 1, 3, 4], ["Lyrids", 4, 21, 22], ["Eta Aquariids", 5, 5, 6], ["Perseids", 8, 11, 13], ["Orionids", 10, 20, 22], ["Leonids", 11, 16, 18], ["Geminids", 12, 12, 14], ["Ursids", 12, 21, 23]];
 const dir = az => ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(az / 45) % 8];
 const high = a => a > 60 ? "high overhead" : a > 25 ? "halfway up" : "low";
@@ -92,6 +92,7 @@ export function skyFacts(date) {
   // Roughly when the Moon comes and goes this night (local solar time, to the half hour)
   const clock = t => { const h = ((t.date.getTime() / 3600e3 - 6 - 32 / 60) % 24 + 24) % 24, r = Math.round(h * 2) / 2 % 24; return r === 0 ? "midnight" : r === 12 ? "noon" : `${Math.floor(r) % 12 || 12}${r % 1 ? ":30" : ""} ${r < 12 ? "AM" : "PM"}`; };
   const moonAt = () => {
+    if (lit <= 1) return "A new Moon stays close to the Sun and can't be seen tonight.";
     const rise = Astronomy.SearchRiseSet("Moon", obs, 1, nine, 1), set = Astronomy.SearchRiseSet("Moon", obs, -1, nine, 1);
     const e = Astronomy.Equator("Moon", nine, obs, true, true), up = Astronomy.Horizon(nine, obs, e.ra, e.dec, "normal").altitude > 0;
     if (up) return `At 9 PM it is up, ${body("Moon", nine) || "very low"}; it sets around ${clock(set)}.`;
@@ -102,12 +103,18 @@ export function skyFacts(date) {
     const p = ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"].map(b => [b, body(b, t)]).filter(x => x[1]);
     out.push(`${when}, planets up: ${p.map(x => `${x[0]} (${x[1]})`).join(", ") || "none"}.`);
   }
-  for (const [when, t] of [["About an hour after sunset", dusk], ["At 9 PM", nine]]) {
+  // Bright planets that show low in the twilight, before the sky is fully dark
+  const low = (b, t) => { const e = Astronomy.Equator(b, t, obs, true, true), h = Astronomy.Horizon(t, obs, e.ra, e.dec, "normal"); return h.altitude > 4 ? `${b} (${h.altitude > 8 ? high(h.altitude) : "very low"} in the ${dir(h.azimuth)})` : null; };
+  const rise = Astronomy.SearchRiseSet("Sun", obs, 1, nine, 1).date;
+  out.push(`In the evening twilight, half an hour after sunset: ${["Venus", "Jupiter", "Mercury"].map(b => low(b, new Date(+sun.date + 30 * 60e3))).filter(Boolean).join(", ") || "no bright planet low in the west"}.`);
+  out.push(`In the morning twilight, three quarters of an hour before sunrise: ${["Venus", "Jupiter", "Mercury"].map(b => low(b, new Date(+rise - 45 * 60e3))).filter(Boolean).join(", ") || "none of Venus, Jupiter or Mercury"}.`);
+  for (const [when, t] of [["About an hour after sunset", dusk], ["At 9 PM", nine], ["Around midnight", at(24)], ["Before dawn", dawn]]) {
     const up = [], down = [];
     for (const [n, [ra, dec]] of Object.entries(STARS)) { const p = place(ra, dec, t); p ? up.push(`${n} (${p})`) : down.push(n); }
     out.push(`${when}, up: ${up.join(", ")}. Not up: ${down.join(", ")}.`);
   }
   const sh = SHOWERS.find(([, m, a, b]) => m === mo && d >= a - 1 && d <= b + 1);
+  out.push("Only the objects named here were calculated. Another star or star pattern may well be up.");
   out.push(sh ? `Meteor shower near its peak: ${sh[0]}.` : "No major meteor shower peaks tonight.");
   const noon = at(0), le = Astronomy.SearchLunarEclipse(noon), se = Astronomy.SearchGlobalSolarEclipse(noon);
   const near = t => Math.abs(t.date - noon) < 36 * 3600e3;

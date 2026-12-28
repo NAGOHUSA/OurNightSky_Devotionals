@@ -19,9 +19,11 @@ ${KNOWN}
 Answer in JSON: {"edits":[{"find":"...","replace":"..."}]}`;
 
 const PASS = +(process.env.PASS || 1);
+// REPORT_ONLY with DATES="2026-08-18 ...": check those and change nothing
+const only = (process.env.DATES || "").split(" ").filter(Boolean);
 const from = process.env.FROM || "2025-01-01", to = process.env.TO || "2099-01-01", limit = +(process.env.LIMIT || 9999);
 const files = fs.readdirSync("devotionals").filter(f => /^\d{4}-\d\d-\d\d\.json$/.test(f) && f.slice(0, 10) >= from && f.slice(0, 10) <= to).sort().reverse()
-  .filter(f => { const d = JSON.parse(fs.readFileSync(`devotionals/${f}`, "utf8")); return !(d.scripture_check && !d.checked_at) && (d.checks || 0) < PASS; }).slice(0, limit);
+  .filter(f => { if (only.length) return only.includes(f.slice(0, 10)); const d = JSON.parse(fs.readFileSync(`devotionals/${f}`, "utf8")); return !(d.scripture_check && !d.checked_at) && (d.checks || 0) < PASS; }).slice(0, limit);
 const report = fs.existsSync("repair-report.json") ? JSON.parse(fs.readFileSync("repair-report.json", "utf8")) : {};
 
 // Same reading as the page: headings may repeat, or hold the verse themselves
@@ -60,6 +62,10 @@ async function repair(f) {
     log.push(`No usable Scripture reference; set to ${p.ref}.`);
   }
   if (x.prayer && !/amen\W*$/i.test(x.prayer)) x.prayer = x.prayer.replace(/[\s*_]+$/, "") + (/[.!?]$/.test(x.prayer.replace(/[\s*_]+$/, "")) ? " Amen." : ". Amen.");
+  if (only.length) {
+    const found = [...mistakes(build(x, p), old), ...await review(build(x, p), sky)];
+    return found.length ? `FOUND\n  - ${found.join("\n  - ")}` : "fine";
+  }
   let clean = false;
   for (let round = 0; round < 6; round++) {
     const md = build(x, p), problems = [...mistakes(md, old), ...await review(md, sky)];
@@ -104,5 +110,5 @@ await Promise.all(Array.from({ length: 12 }, async () => {
     const k = r.split(" (")[0].split(" ").slice(0, 2).join(" "); tally[k] = (tally[k] || 0) + 1;
   }
 }));
-fs.writeFileSync("repair-report.json", JSON.stringify(report, null, 1));
+if (!only.length) fs.writeFileSync("repair-report.json", JSON.stringify(report, null, 1));
 console.log(JSON.stringify(tally));
