@@ -1,23 +1,9 @@
-# OurNightSky_Devotionals
-## Output Contract (v2.0)
+# Daily Word: scripture.ournightsky.us
 
-Each run writes `devotionals/devotional-YYYY-MM-DD.json` with shape:
+GitHub Pages, branch main. One devotional a day, also read by the Our Night Sky apps.
 
-- `id`: `"devotional-YYYY-MM-DD"`
-- `date`: `YYYY-MM-DD`
-- `title`: string
-- `content`: 200–300 words, markdown-safe single field
-- `scriptureReference`: `"Book C:V"`
-- `celestialConnection`: 1–2 sentences
-- `theme`: one word (e.g., `wonder`)
-- `moonPhase`: string
-- `moonIllumination`: percentage string like `"75%"`
-- `visiblePlanets`: comma list or `"None"`
-- `specialEvents`: short phrase or `"None"`
-- `constellations`: 1–5 items
-- `bestViewingTime`: `"H:MM AM/PM - H:MM AM/PM local time"`
-- `season`: `"Winter|Spring|Summer|Autumn"`
-- `location`: `"City, State"`
-- `createdAt`: ISO timestamp
-- `isFallback`: boolean (true if not GROK)
-- `version`: `"2.0"`
+- `devotionals/YYYY-MM-DD.json`: one file per day. The apps and the page read `content_markdown` (`# Title`, `## Scripture`, `## Reflection`, `## Prayer`). Never rename or move these files.
+- `.github/workflows/generate-our-night-sky.yml`: runs twice a day and writes today's devotional if it is missing, plus tomorrow's, because GitHub can start scheduled runs many hours late.
+- `generate-our-night-sky.js`: writes one devotional (`TARGET_DATE`).
+- `build-archive.js`: writes `archive.json`, the list of dates and titles for the page.
+- `index.html`: the page. Its colors, menu and buttons are copied from live.ournightsky.us (repo ONSLIVE, `src/page.html`). When the menu changes there, copy it here too. Photos are Greg's own, from OurNightSky_IMAGES, branch `live-stream`.

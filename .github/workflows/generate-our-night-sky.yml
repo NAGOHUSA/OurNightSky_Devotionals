@@ -2,12 +2,14 @@ name: Generate Our Night Sky Devotional
 
 on:
   schedule:
-    # 09:00 UTC daily (5:00 AM Eastern Standard / 4:00 AM Eastern Daylight)
-    - cron: "0 9 * * *"
+    # GitHub often starts these many hours late, so each run writes today's devotional (if missing)
+    # AND tomorrow's. Tomorrow's is then ready before anyone's day begins. Two runs, in case one is dropped.
+    - cron: "7 9 * * *"
+    - cron: "37 17 * * *"
   workflow_dispatch:
     inputs:
       target_date:
-        description: "YYYY-MM-DD to (re)generate (UTC). Leave blank for today."
+        description: "YYYY-MM-DD to (re)generate (UTC). Leave blank for today and tomorrow."
         required: false
       force_overwrite:
         description: "Overwrite if a devotional for that date already exists"
@@ -19,7 +21,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ons-devotional-${{ github.event.inputs.target_date || github.run_id }}
+  group: ons-devotional
   cancel-in-progress: false
 
 jobs:
@@ -47,88 +49,40 @@ jobs:
             echo "No package.json found."
           fi
 
-      - name: Resolve target date (UTC)
+      - name: Resolve target dates (UTC)
         id: date
+        env:
+          DATE_IN: ${{ github.event.inputs.target_date }}
         run: |
-          if [ -n "${{ github.event.inputs.target_date }}" ]; then
-            DATE_IN="${{ github.event.inputs.target_date }}"
+          if [ -n "$DATE_IN" ]; then
+            if ! echo "$DATE_IN" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
+              echo "Invalid target_date format. Use YYYY-MM-DD."
+              exit 1
+            fi
+            DATES="$DATE_IN"
           else
-            DATE_IN="$(date -u +'%Y-%m-%d')"
+            DATES="$(date -u +'%Y-%m-%d') $(date -u -d tomorrow +'%Y-%m-%d')"
           fi
-          if ! echo "$DATE_IN" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
-            echo "Invalid target_date format. Use YYYY-MM-DD."
-            exit 1
-          fi
-          echo "value=$DATE_IN" >> "$GITHUB_OUTPUT"
+          echo "value=$DATES" >> "$GITHUB_OUTPUT"
 
-      - name: Force delete existing file (if requested)
-        if: ${{ github.event.inputs.force_overwrite == 'true' }}
-        run: |
-          set -e
-          D="${{ steps.date.outputs.value }}"
-          rm -f "./devotionals/$D.json" "./$D.json"
-
-      - name: Generate devotional
+      - name: Generate devotionals
+        id: gen
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           TZ: "UTC"
-          TARGET_DATE: ${{ steps.date.outputs.value }}
-          FORCE_OVERWRITE: ${{ github.event.inputs.force_overwrite || 'false' }}
+          DATES: ${{ steps.date.outputs.value }}
+          # Overwriting needs a date, so a blank manual run can never replace a published devotional.
+          FORCE_OVERWRITE: ${{ github.event.inputs.target_date != '' && github.event.inputs.force_overwrite || 'false' }}
         run: |
-          set -e
-          if [ ! -f "./generate-our-night-sky.js" ]; then
-            echo "Missing ./generate-our-night-sky.js at repo root."
-            exit 1
-          fi
-          echo "Running generator for TARGET_DATE=$TARGET_DATE (UTC)"
-          node ./generate-our-night-sky.js
-
-      - name: Debug – show recent files
-        run: |
-          echo "=== Recent JSON files (last 15 min) ==="
-          find . -type f -name "*.json" -mmin -15 -print || true
-          echo "=== devotionals directory ==="
-          ls -al devotionals || echo "No devotionals dir"
-
-      - name: Verify & normalize output
-        id: norm
-        run: |
-          set -e
-          D="${{ steps.date.outputs.value }}"
-          mkdir -p devotionals
-          TARGET_PATH="./devotionals/$D.json"
-          
-          # Check if file already exists in the correct location
-          if [ -f "$TARGET_PATH" ]; then
-            echo "✅ File already in correct location: $TARGET_PATH"
-            echo "out=devotionals/$D.json" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          
-          # Look for the file in alternative locations
-          CANDIDATES=$(printf "%s\n" \
-            "./$D.json" \
-            "$(find . -maxdepth 3 -type f -name "*$D*.json" -print | tr '\n' ' ')")
-          
-          FOUND=""
-          for f in $CANDIDATES; do
-            if [ -f "$f" ] && [ "$f" != "$TARGET_PATH" ]; then
-              FOUND="$f"
-              break
-            fi
+          FAILED=""
+          for D in $DATES; do
+            echo "== $D"
+            TARGET_DATE="$D" node ./generate-our-night-sky.js || FAILED="$FAILED $D"
           done
-          
-          if [ -z "$FOUND" ]; then
-            echo "❌ Expected devotional file not found in any location"
-            exit 1
-          fi
-          
-          echo "📦 Moving from $FOUND to $TARGET_PATH"
-          mv -f "$FOUND" "$TARGET_PATH"
-          echo "out=devotionals/$D.json" >> "$GITHUB_OUTPUT"
-          echo "✅ Normalized to devotionals/$D.json"
+          node ./build-archive.js
+          echo "failed=$FAILED" >> "$GITHUB_OUTPUT"
 
       - name: Configure git
         run: |
@@ -145,4 +99,10 @@ jobs:
           fi
           git commit -m "chore: devotional for ${{ steps.date.outputs.value }} [ci]"
           git -c rebase.autostash=true pull --rebase origin main
-          git push origin HEAD:main || git push --force-with-lease origin HEAD:main
+          git push origin HEAD:main
+
+      - name: Report a devotional that could not be written
+        if: ${{ steps.gen.outputs.failed != '' }}
+        run: |
+          echo "Could not write:${{ steps.gen.outputs.failed }}"
+          exit 1
