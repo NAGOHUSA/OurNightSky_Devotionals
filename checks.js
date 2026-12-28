@@ -31,7 +31,7 @@ export function lookup(ref) {
     let t = verses.get(`${book} ${m[2]}:${v}`);
     if (!t) return null;
     // a psalm's heading ("For the choirmaster. A Psalm of David.") is printed inside verse 1
-    if (book === "Psalm" && v === 1) t = t.replace(/^(?:For the choirmaster\.(?: (?:According to|To the tune of|With|On|For)[^.]*\.)?\s*)?(?:(?:A|Of) (?:song|psalm|prayer|maskil|miktam|David)\b[^.]*\.\s*)*/i, "") || t;
+    if (book === "Psalm" && v === 1) t = t.replace(/^(?:For the choirmaster\.(?: (?:According to|To the tune of|With|On|For)[^.]*\.)?\s*)?(?:(?:A|Of) (?:song|psalm|prayer|maskil|miktam|David)\b[^.]*\.\s*)*(?:When [^.]*\.\s*)?/i, "") || t;
     text += (text ? (v === last + 1 ? " " : " ... ") : "") + t;
     last = v;
   }
