@@ -28,8 +28,10 @@ export function lookup(ref) {
   }
   let text = "", last = 0;
   for (const v of nums) {
-    const t = verses.get(`${book} ${m[2]}:${v}`);
+    let t = verses.get(`${book} ${m[2]}:${v}`);
     if (!t) return null;
+    // a psalm's heading ("For the choirmaster. A Psalm of David.") is printed inside verse 1
+    if (book === "Psalm" && v === 1) t = t.replace(/^(?:For the choirmaster\.(?: (?:According to|To the tune of|With|On|For)[^.]*\.)?\s*)?(?:(?:A|Of) (?:song|psalm|prayer|maskil|miktam|David)\b[^.]*\.\s*)*/i, "") || t;
     text += (text ? (v === last + 1 ? " " : " ... ") : "") + t;
     last = v;
   }
