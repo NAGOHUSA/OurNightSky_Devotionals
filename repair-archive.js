@@ -18,9 +18,10 @@ ${KNOWN}
 
 Answer in JSON: {"edits":[{"find":"...","replace":"..."}]}`;
 
+const PASS = +(process.env.PASS || 1);
 const from = process.env.FROM || "2025-01-01", to = process.env.TO || "2099-01-01", limit = +(process.env.LIMIT || 9999);
 const files = fs.readdirSync("devotionals").filter(f => /^\d{4}-\d\d-\d\d\.json$/.test(f) && f.slice(0, 10) >= from && f.slice(0, 10) <= to).sort().reverse()
-  .filter(f => !JSON.parse(fs.readFileSync(`devotionals/${f}`, "utf8")).scripture_check).slice(0, limit);
+  .filter(f => { const d = JSON.parse(fs.readFileSync(`devotionals/${f}`, "utf8")); return !(d.scripture_check && !d.checked_at) && (d.checks || 0) < PASS; }).slice(0, limit);
 const report = fs.existsSync("repair-report.json") ? JSON.parse(fs.readFileSync("repair-report.json", "utf8")) : {};
 
 // Same reading as the page: headings may repeat, or hold the verse themselves
@@ -81,12 +82,14 @@ MISTAKES
       x[k] = x[k].replace(find, () => rep).replace(/ {2,}/g, " ").replace(/\n{3,}/g, "\n\n").replace(/ +\n/g, "\n").trim();
     }
   }
-  report[date] = { clean, ref: p.ref, problems: log, before, after: { ...x } };
+  const was = report[date];
+  report[date] = { clean, ref: p.ref, problems: [...(was?.problems || []), ...log], before: was?.before || before, after: { ...x } };
   if (!clean) return "NOT CLEAN";
   if (old) { d.title = x.title; d.content = x.reflection; d.scriptureReference = p.ref; }
   else { d.content_markdown = build(x, p); d.words = d.content_markdown.split(/\s+/).length; }
   d.scripture_check = `${p.ref}, ${old ? "reference exists" : "exact text of the Berean Standard Bible"}`;
-  d.fact_check = log.length ? "corrected, then passed" : "passed";
+  d.checks = PASS;
+  d.fact_check = report[date].problems.length ? "corrected, then passed" : "passed";
   d.checked_at = new Date().toISOString();
   fs.writeFileSync(file, JSON.stringify(d, null, 2));
   return log.length ? `corrected (${log.length})` : "fine";

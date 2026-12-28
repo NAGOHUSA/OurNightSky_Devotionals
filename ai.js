@@ -59,12 +59,18 @@ ${KNOWN}
 In "claims", list EVERY sentence of the title, reflection and prayer that states something about nature, history or the Bible, with your reasoning first.
 Answer in JSON: {"claims":[{"sentence":"...","why":"...","true":true}],"problems":[{"sentence":"...","why":"...","fix":"..."}]}. "problems" is empty when everything is true.`;
 
+const SKY_CHECKER = `You check one thing only in a devotional dated for a certain day: does what it says about the sky agree with the calculated sky for that date?
+Go through every sentence that names a planet, star, star pattern, comet, meteor shower, Moon phase, moonrise, eclipse or season of the sky, or tells the reader to look somewhere. For each, find the matching line in the calculated sky and compare: which object, up or not yet risen or already set, evening or before dawn, direction, height ("overhead" needs "high overhead"; a pattern only just rising does not "stand tall"), Moon phase and how it looks, shower dates.
+A sentence with no time ("winter evenings") is judged by a normal evening in that part of the year. Also report a comet described as visible, or in a place, when it is not near the Sun that year (Halley: farthest point in December 2023, returns in 2061, now coming back inward and far too faint for amateur telescopes), and any wrong date, season or order of events in the sky.
+Do not report metaphor, or small differences a reader would never notice.
+Answer in JSON: {"claims":[{"sentence":"...","why":"the matching line and the comparison","true":true}],"problems":[{"sentence":"...","why":"...","fix":"..."}]}`;
+
 export async function review(md, sky) {
-  // Two separate readings: a problem that either one finds counts.
+  // Three separate readings: a problem that any of them finds counts.
   const user = `CALCULATED SKY\n${sky}\n\nDEVOTIONAL\n${md}`;
   const found = [];
-  for (const temperature of [0, 0.4]) {
-    const r = await ask(CHECKER, user, { json: true, temperature });
+  for (const [who, temperature] of [[CHECKER, 0], [CHECKER, 0.4], [SKY_CHECKER, 0]]) {
+    const r = await ask(who, user, { json: true, temperature });
     if (!Array.isArray(r.claims) || !Array.isArray(r.problems)) throw new Error("The checker's answer could not be read.");
     found.push(...r.problems, ...r.claims.filter(c => c.true === false).map(c => ({ sentence: c.sentence, why: c.why })));
   }
