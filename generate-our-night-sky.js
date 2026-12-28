@@ -21,7 +21,7 @@ const force = on("FORCE_OVERWRITE"), dry = on("DRY_RUN"), reviewOnly = on("REVIE
 const outDir = "devotionals", outPath = path.join(outDir, `${targetDate}.json`);
 fs.mkdirSync(outDir, { recursive: true });
 
-if (fs.existsSync(outPath) && !force && !dry && !reviewOnly) {
+if (fs.existsSync(outPath) && !force && !dry && !reviewOnly && !on("TEST")) {
   console.log(`File already exists for ${targetDate}. Use FORCE_OVERWRITE=true to replace.`);
   process.exit(0);
 }
