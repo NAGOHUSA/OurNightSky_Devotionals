@@ -2,9 +2,12 @@
   "app": "Our Night Sky",
   "date": "2026-06-28",
   "provider": "multi-fallback",
-  "words": 225,
+  "words": 228,
   "hemisphere": "Northern",
-  "content_markdown": "# Celestial Canvas\n## Scripture\nPsalm 8:3-4 - \"When I consider your heavens, the work of your fingers, the moon and the stars, which you have set in place, what is mankind that you are mindful of them, human beings that you care for them?\"\n\n## Reflection\nAs we gaze up at the night sky, we're met with a breathtaking canvas of twinkling stars and celestial wonders. The moon, a glowing orb, casts its gentle light upon us, reminding us of God's meticulous care and attention to detail. Just as an artist carefully crafts each brushstroke, God has intricately designed the universe, setting each planet and star in its perfect place. This celestial display whispers to us of God's immense power and majesty, yet simultaneously, it speaks of His intimate concern for humanity.\n\n## Prayer\nDear Heavenly Father, as we marvel at the celestial canvas you've created, we're humbled by the realization that you're not only the Master Artist of the universe, but also the loving Father who cares deeply for each of us. Help us to behold the beauty of your creation and be reminded of your love and attention to detail in our lives. May we be filled with wonder, awe, and gratitude for the gift of life and the promise of your eternal presence with us. In Jesus' name, we pray, amen.",
+  "content_markdown": "# Celestial Canvas\n\n## Scripture\n*\"When I behold Your heavens, the work of Your fingers, the moon and the stars, which You have set in place—what is man that You are mindful of him, or the son of man that You care for him?\"* — Psalm 8:3–4 (BSB)\n\n## Reflection\nAs we gaze up at the night sky, we're met with a breathtaking canvas of twinkling stars and celestial wonders. The moon, a glowing orb, casts its gentle light upon us, reminding us of God's meticulous care and attention to detail. Just as an artist carefully crafts each brushstroke, God has intricately designed the universe, setting each planet and star in its perfect place. This celestial display whispers to us of God's immense power and majesty, yet simultaneously, it speaks of His intimate concern for humanity.\n\n## Prayer\nDear Heavenly Father, as we marvel at the celestial canvas you've created, we're humbled by the realization that you're not only the Master Artist of the universe, but also the loving Father who cares deeply for each of us. Help us to behold the beauty of your creation and be reminded of your love and attention to detail in our lives. May we be filled with wonder, awe, and gratitude for the gift of life and the promise of your eternal presence with us. In Jesus' name, we pray, amen.",
   "generated_at": "2026-06-28T09:58:40.836Z",
-  "uniqueness_check": "passed"
+  "uniqueness_check": "passed",
+  "scripture_check": "Psalm 8:3–4, exact text of the Berean Standard Bible",
+  "fact_check": "passed",
+  "checked_at": "2026-12-28T17:58:13.990Z"
 }

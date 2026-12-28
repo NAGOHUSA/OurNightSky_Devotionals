@@ -3,7 +3,7 @@
   "date": "2025-10-12",
   "title": "God's Faithful Light",
   "content": "When technical difficulties arise, we remember that God's faithfulness never fails. Tonight's sky continues its ancient dance of beauty and order, regardless of our earthly challenges. Let this moment remind you that divine love transcends all temporary setbacks, and tomorrow brings new opportunities for grace and connection with the Creator of all things.",
-  "scriptureReference": "Lamentations 3:22-23",
+  "scriptureReference": "Lamentations 3:22–23",
   "celestialConnection": "Tonight's stars shine faithfully, just as God's mercies are new every morning.",
   "moonPhase": "Current phase",
   "visiblePlanets": "Various planets",
@@ -11,5 +11,8 @@
   "bestViewingTime": "Evening reflection",
   "season": "Current season",
   "createdAt": "2025-10-12T01:11:12.858Z",
-  "isEmergencyFallback": true
+  "isEmergencyFallback": true,
+  "scripture_check": "Lamentations 3:22–23, reference exists",
+  "fact_check": "passed",
+  "checked_at": "2026-12-28T18:00:11.537Z"
 }

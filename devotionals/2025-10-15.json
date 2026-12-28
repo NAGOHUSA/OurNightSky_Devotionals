@@ -19,5 +19,8 @@
   "location": "Macon, Georgia",
   "createdAt": "2025-10-15T09:26:55.657Z",
   "isFallback": true,
-  "version": "2.0"
+  "version": "2.0",
+  "scripture_check": "Psalm 19:1, reference exists",
+  "fact_check": "passed",
+  "checked_at": "2026-12-28T18:00:10.343Z"
 }

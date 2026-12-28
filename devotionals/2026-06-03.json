@@ -2,9 +2,12 @@
   "app": "Our Night Sky",
   "date": "2026-06-03",
   "provider": "multi-fallback",
-  "words": 200,
+  "words": 185,
   "hemisphere": "Northern",
-  "content_markdown": "# Celestial Harmonies\n## Scripture\nIn the book of Job, it is written, \"The morning stars sang together and all the angels shouted for joy\" (Job 38:7). This verse highlights the celestial music that filled the universe during creation.\n\n## Reflection\nAs we gaze up at the night sky, we are reminded of the incredible harmonies that exist within God's creation. Just as the morning stars sang together, our lives can be a beautiful melody of faith, hope, and love. The celestial bodies move in perfect harmony, each one playing its unique role in the grand symphony of the universe. Similarly, as children of God, we are called to live in harmony with one another, using our diverse gifts and talents to create a beautiful reflection of God's love.\n\n## Prayer\nDear Heavenly Father, we thank you for the celestial harmonies that fill our universe. Help us to live in harmony with one another, using our unique voices to create a beautiful melody of faith and love. May our lives be a reflection of your perfect harmony, and may we always remember that we are part of a much larger symphony, one that is orchestrated by your loving hand. Amen.",
+  "content_markdown": "# Celestial Harmonies\n\n## Scripture\n*\"while the morning stars sang together and all the sons of God shouted for joy?\"* — Job 38:7 (BSB)\n\n## Reflection\nAs we gaze up at the night sky, we are reminded of the incredible harmonies that exist within God's creation. Just as the morning stars sang together, our lives can be a beautiful melody of faith, hope, and love. The celestial bodies move in perfect harmony, each one playing its unique role in the grand symphony of the universe. Similarly, as children of God, we are called to live in harmony with one another, using our diverse gifts and talents to create a beautiful reflection of God's love.\n\n## Prayer\nDear Heavenly Father, we thank you for the celestial harmonies that fill our universe. Help us to live in harmony with one another, using our unique voices to create a beautiful melody of faith and love. May our lives be a reflection of your perfect harmony, and may we always remember that we are part of a much larger symphony, one that is orchestrated by your loving hand. Amen.",
   "generated_at": "2026-06-03T10:31:30.082Z",
-  "uniqueness_check": "passed"
+  "uniqueness_check": "passed",
+  "scripture_check": "Job 38:7, exact text of the Berean Standard Bible",
+  "fact_check": "passed",
+  "checked_at": "2026-12-28T17:58:25.515Z"
 }

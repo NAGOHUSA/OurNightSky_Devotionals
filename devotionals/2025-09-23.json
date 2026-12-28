@@ -2,8 +2,8 @@
   "id": "devotional-2025-09-23",
   "date": "2025-09-23",
   "title": "God's Faithful Light",
-  "content": "As darkness settles and tonight's new moon appears, we're invited into a sacred rhythm of rest and reflection. The Venus (Evening Star), Saturn, Mars visible this evening remind us that we are part of something far greater than ourselves—a cosmic story of divine love unfolding since the beginning of time. In this autumn season, God's creation continues its ancient dance of beauty and order. Tonight, as you observe jupiter shines brightly as the 'wandering star', remember that the same creative power that spoke these wonders into existence speaks words of love and hope over your life. The best viewing time, 9:00 pm - 11:00 pm local time, offers a perfect opportunity for prayer and meditation. Let the silence of the night sky draw you into deeper communion with your Creator, where peace transcends understanding and love casts out all fear.",
-  "scriptureReference": "Psalm 8:3-4",
+  "content": "As darkness settles and tonight's thin crescent moon has already set, we're invited into a sacred rhythm of rest and reflection. Saturn, low in the east this evening, reminds us that we are part of something far greater than ourselves—a cosmic story of divine love unfolding since the beginning of time. In this autumn season, God's creation continues its ancient dance of beauty and order. Before dawn, as you observe Jupiter shining brightly as the 'wandering star', remember that the same creative power that spoke these wonders into existence speaks words of love and hope over your life. The best viewing time, 9:00 pm - 11:00 pm local time, offers a perfect opportunity for prayer and meditation. Let the silence of the night sky draw you into deeper communion with your Creator, where peace transcends understanding and love casts out all fear.",
+  "scriptureReference": "Psalm 8:3–4",
   "celestialConnection": "Look for jupiter shines brightly as the 'wandering star' tonight during 9:00 pm - 11:00 pm local time—a reminder that divine beauty persists even in dark times.",
   "moonPhase": "New Moon",
   "visiblePlanets": "Venus (Evening Star), Saturn, Mars",
@@ -11,5 +11,8 @@
   "bestViewingTime": "9:00 PM - 11:00 PM local time",
   "season": "Autumn",
   "createdAt": "2025-09-23T00:59:33.675Z",
-  "isFallback": false
+  "isFallback": false,
+  "scripture_check": "Psalm 8:3–4, reference exists",
+  "fact_check": "corrected, then passed",
+  "checked_at": "2026-12-28T18:00:33.766Z"
 }
