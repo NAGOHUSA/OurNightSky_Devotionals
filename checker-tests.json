@@ -1,0 +1,26 @@
+{
+  "false": [
+    "The harvest moon looks large on the horizon because it is closest to Earth at moonrise.",
+    "Jupiter burns with its own light, a small sun among the planets.",
+    "Saturn is the only planet with rings, set apart from all the others.",
+    "The far side of the Moon never sees the Sun and lies in endless darkness.",
+    "Venus twinkles above the rooftops at midnight, high in the southern sky.",
+    "Betelgeuse is a young blue star, one of the hottest in the sky.",
+    "Halley's Comet comes back every ten years, a faithful visitor.",
+    "Many of the stars you can see tonight burned out long ago, and only their light remains.",
+    "Paul wrote Psalm 147 from a prison cell in Rome.",
+    "The wise men followed the star with Daniel, who had read of it in Isaiah.",
+    "We are closest to the Sun in July, which is why summer is warm.",
+    "The North Star is the brightest star in the night sky."
+  ],
+  "true": [
+    "The Moon has no light of its own. It shines because the Sun shines on it.",
+    "Orion climbs the eastern sky on winter evenings.",
+    "The light of Sirius takes more than eight years to reach us.",
+    "The Pleiades are a cluster of young stars that travel through space together.",
+    "Shepherds in Bethlehem were keeping watch over their flocks by night when the angel came.",
+    "On a dark night you can see the Andromeda Galaxy without a telescope, a faint smudge of light.",
+    "Even on the darkest night the stars are still there behind the clouds.",
+    "Abraham was told to look up and count the stars, if he could."
+  ]
+}

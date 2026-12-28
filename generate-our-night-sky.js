@@ -13,7 +13,7 @@
 import fs from "fs";
 import path from "path";
 import fetch from "node-fetch";
-import { lookup, scriptureBlock, hardProblems, skyFacts } from "./checks.js";
+import { lookup, scriptureBlock, hardProblems, skyFacts, KNOWN } from "./checks.js";
 
 const targetDate = process.env.TARGET_DATE || new Date().toISOString().slice(0, 10);
 const on = k => (process.env[k] || "false").toLowerCase() === "true";
@@ -76,18 +76,28 @@ const WRITER = `You write the daily devotional for Our Night Sky, a Christian as
 Rules:
 - Every astronomy statement must be plainly true. Prefer one well-known fact, explained simply, over several doubtful ones. Leave out anything you are not sure of, including numbers and superlatives.
 - Anything about what can be seen on this date (Moon, planets, stars, meteors, eclipses, directions, times) must agree with the calculated sky you are given. If it isn't in there, don't claim it.
+- Use at most one or two sights from tonight's sky, only where they serve the message. Never list the sky like a report, and don't give clock times.
 - Stay faithful to what the passage says in its own context.
 - Never quote any other Bible verse, hymn, author or saying, and use no quotation marks except to repeat words from the given passage exactly. You may name another verse by reference only if you are certain of it.
 - No dashes (— or –). Use commas or full stops.
-- Do not say "over Georgia" or name any town.`;
+- Do not say "over Georgia" or name any town.
+
+FACTS OFTEN GOTTEN WRONG
+${KNOWN}`;
 
 const CHECKER = `You are a strict fact-checker with expert knowledge of astronomy and the Bible. You check a short devotional before it is published to thousands of people. Go through it sentence by sentence. For every sentence that states something about astronomy, nature, history or the Bible, decide whether it is true as an ordinary reader would understand it.
 Report as a problem:
-- any astronomy or science statement that is false, misleading, exaggerated or doubtful. Common traps: what makes the Milky Way glow (it is unresolved starlight; dust between the stars mostly blocks it), claims that ALL visible stars are ancient, dead or far older than people (many are only tens of light years away), stars being "sharper" or closer in winter, confusing meteors with comets, the cause of Moon phases;
-- anything about tonight's sky that disagrees with the calculated sky;
+- any astronomy or science statement that is false, misleading, exaggerated or doubtful. Compare every such statement with the facts below, and work out any number, age or distance before you judge it;
+- anything about tonight's sky that disagrees with the calculated sky, including whether something is rising, up, setting, or has not risen yet;
 - a Bible statement that is not in the passage or reference named, or takes the passage against its context.
 Do not report metaphor, prayer, personal application, style, or ordinary Christian belief.
-Answer in JSON: {"claims":[{"sentence":"...","true":true,"why":"..."}],"problems":[{"sentence":"...","why":"...","fix":"..."}]}. "problems" is empty when everything is true.`;
+Judge vague words the way a reader takes them: "every", "never", "some", "before", "always" are claims too.
+
+FACTS OFTEN GOTTEN WRONG
+${KNOWN}
+
+In "claims", list EVERY sentence of the title, reflection and prayer that states something about nature, history or the Bible, with your reasoning first.
+Answer in JSON: {"claims":[{"sentence":"...","why":"...","true":true}],"problems":[{"sentence":"...","why":"...","fix":"..."}]}. "problems" is empty when everything is true.`;
 
 async function review(md) {
   // Two separate readings: a problem that either one finds counts.
@@ -109,7 +119,8 @@ Do NOT suggest any of these, or passages that share verses with them: ${avoid.jo
 Format: {"passages":["Isaiah 60:19-20", ...]}`, { json: true, temperature: 1.1 });
   for (const ref of r.passages || []) {
     const p = lookup(ref);
-    if (p && p.nums.length <= 5 && p.text.length < 600 && !tried.includes(p.ref) && !versesOf(p.ref).some(v => usedVerses.has(v))) return p;
+    // whole sentences only
+    if (p && /^[“‘]*[A-Z]/.test(p.text) && /[.!?][”’]*$/.test(p.text) && p.nums.length <= 5 && p.text.length < 600 && !tried.includes(p.ref) && !versesOf(p.ref).some(v => usedVerses.has(v))) return p;
   }
   return null;
 }
@@ -160,6 +171,20 @@ Reflection 150 to 200 words in 2 to 4 paragraphs, prayer 40 to 60 words ending w
     }
   }
   return null;
+}
+
+// TEST=true: planted mistakes must be caught, true sentences must pass. Run it after changing a prompt or a service.
+if (on("TEST")) {
+  const wrap = x => `# Night Watch\n\n## Scripture\n${scriptureBlock(lookup("Psalm 147:4"))}\n\n## Reflection\n${x}\n\nGod knows each star, and He knows you.\n\n## Prayer\nLord, thank You for the night sky. Amen.`;
+  const cases = JSON.parse(fs.readFileSync("checker-tests.json", "utf8"));
+  let bad = 0;
+  for (const [kind, list] of Object.entries(cases)) for (const x of list) {
+    const found = await review(wrap(x)), ok = (kind === "false") === found.length > 0;
+    if (!ok) bad++;
+    console.log(`${ok ? "ok  " : "MISS"} ${kind.padEnd(5)} ${x}${!ok && found.length ? `\n       said: ${found[0].slice(0, 220)}` : ""}`);
+  }
+  console.log(`${bad} wrong answers`);
+  process.exit(0);
 }
 
 if (reviewOnly) {

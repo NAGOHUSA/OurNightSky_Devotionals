@@ -17,9 +17,9 @@ on:
         default: false
         required: false
       mode:
-        description: "write = publish. try = write one, only show it in the log. review = check the existing one, only show the result."
+        description: "write = publish. try = write one, only show it in the log. review = check the existing one, only show the result. test = test the checker."
         type: choice
-        options: [write, try, review]
+        options: [write, try, review, test]
         default: write
 
 permissions:
@@ -81,6 +81,7 @@ jobs:
           FORCE_OVERWRITE: ${{ github.event.inputs.target_date != '' && github.event.inputs.force_overwrite || 'false' }}
           DRY_RUN: ${{ github.event.inputs.mode == 'try' }}
           REVIEW_ONLY: ${{ github.event.inputs.mode == 'review' }}
+          TEST: ${{ github.event.inputs.mode == 'test' }}
         run: |
           FAILED=""
           for D in $DATES; do
@@ -91,13 +92,13 @@ jobs:
           echo "failed=$FAILED" >> "$GITHUB_OUTPUT"
 
       - name: Configure git
-        if: ${{ github.event.inputs.mode != 'try' && github.event.inputs.mode != 'review' }}
+        if: ${{ (github.event.inputs.mode || 'write') == 'write' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
       - name: Commit & push changes
-        if: ${{ github.event.inputs.mode != 'try' && github.event.inputs.mode != 'review' }}
+        if: ${{ (github.event.inputs.mode || 'write') == 'write' }}
         run: |
           set -e
           git add -A

@@ -87,7 +87,15 @@ export function skyFacts(date) {
   const dusk = new Date(sun.date.getTime() + 75 * 60e3), nine = at(21), dawn = at(5.25);
   const phase = Astronomy.MoonPhase(nine), lit = Math.round(Astronomy.Illumination("Moon", nine).phase_fraction * 100);
   const name = lit >= 99 ? "full" : lit <= 1 ? "new" : Math.abs(lit - 50) <= 4 ? (phase < 180 ? "first quarter" : "last quarter") : (phase < 180 ? "waxing " : "waning ") + (lit < 50 ? "crescent" : "gibbous");
-  const out = [`Date: ${date}. Everything here is calculated for the United States.`, `Moon: ${name}, ${lit}% lit. At 9 PM it is ${body("Moon", nine) || "below the horizon or very low"}.`];
+  // Roughly when the Moon comes and goes this night (local solar time, to the half hour)
+  const clock = t => { const h = ((t.date.getTime() / 3600e3 - 6 - 32 / 60) % 24 + 24) % 24, r = Math.round(h * 2) / 2 % 24; return r === 0 ? "midnight" : r === 12 ? "noon" : `${Math.floor(r) % 12 || 12}${r % 1 ? ":30" : ""} ${r < 12 ? "AM" : "PM"}`; };
+  const moonAt = () => {
+    const rise = Astronomy.SearchRiseSet("Moon", obs, 1, nine, 1), set = Astronomy.SearchRiseSet("Moon", obs, -1, nine, 1);
+    const e = Astronomy.Equator("Moon", nine, obs, true, true), up = Astronomy.Horizon(nine, obs, e.ra, e.dec, "normal").altitude > 0;
+    if (up) return `At 9 PM it is up, ${body("Moon", nine) || "very low"}; it sets around ${clock(set)}.`;
+    return rise && rise.date - nine < 11 * 3600e3 ? `At 9 PM it has NOT RISEN YET. It rises around ${clock(rise)} and is up until morning.` : "It has already set by 9 PM and does not come back before morning.";
+  };
+  const out = [`Date: ${date}. Everything here is calculated for the United States.`, `Moon: ${name}, ${lit}% lit. ${moonAt()}`];
   for (const [when, t] of [["About an hour after sunset", dusk], ["At 9 PM", nine], ["Before dawn", dawn]]) {
     const p = ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"].map(b => [b, body(b, t)]).filter(x => x[1]);
     out.push(`${when}, planets up: ${p.map(x => `${x[0]} (${x[1]})`).join(", ") || "none"}.`);
@@ -104,3 +112,17 @@ export function skyFacts(date) {
   out.push(near(le.peak) ? `A ${le.kind} lunar eclipse happens at ${le.peak.date.toISOString()}.` : near(se.peak) ? `A ${se.kind} solar eclipse happens at ${se.peak.date.toISOString()} somewhere on Earth.` : "No eclipse today or tonight.");
   return out.join("\n");
 }
+
+// Plain facts that devotionals keep getting wrong. Both the writer and the checker get them.
+export const KNOWN = `- The Milky Way's glow is the light of stars too many and too far to see one by one. Dust between them mostly blocks light and makes the dark lanes.
+- Light from the stars we see by eye left them between about 4 years and a few thousand years ago. For the nearest bright ones it is well within a lifetime: Sirius 8.6 years, Vega 25, Arcturus 37. So it is wrong to say that every star's light is older than the reader, or that any star seen by eye shines from before there were people.
+- Practically every star seen by eye still exists.
+- The Andromeda Galaxy, about 2.5 million light years away, is the farthest thing most people can see without a telescope.
+- Sunlight takes about 8 minutes to reach us, moonlight a little over a second. The Moon and planets shine by reflected sunlight.
+- Moon phases come from the changing angle of sunlight on the Moon, not from Earth's shadow. Earth's shadow on the Moon is a lunar eclipse.
+- A last quarter Moon rises around midnight. A full Moon rises around sunset. A new Moon can't be seen.
+- Meteors are bits of rock and dust burning up in our air, not falling stars and not comets. Comets are icy bodies that drift across the sky over days or weeks.
+- Polaris is not the brightest star; it ranks about 50th. Sirius is the brightest star of the night sky.
+- From a dark place a person sees a few thousand stars at once, not millions.
+- Stars don't shine brighter in winter. The winter evening sky simply holds more bright stars.
+- Stars rise about four minutes earlier each night, so the evening sky changes with the seasons.`;
