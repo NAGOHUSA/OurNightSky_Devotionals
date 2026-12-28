@@ -2,7 +2,7 @@
   "id": "devotional-2025-10-08",
   "date": "2025-10-08",
   "title": "The Eternal Watchman",
-  "content": "Tonight, as waning gibbous illuminates the darkness at 75%, consider the faithfulness of our Creator. The heavens continue their ancient dance—Jupiter, Saturn shine steadily, and cassiopeia forms its distinctive w shape overhead. In this autumn evening, the cosmos reminds us that God's promises are as reliable as the stars themselves. When everything in life feels uncertain, look up. The same God who positioned each celestial body with mathematical precision holds your life with tender care. Tonight's sky over Macon, Georgia is a love letter written in starlight, reminding you that you are seen, known, and cherished by the Creator of galaxies. Step outside during 9:00 pm - 10:30 pm local time and let the vastness humble you, the beauty inspire you, and the order reassure you that divine love never fails.",
+  "content": "Tonight, as the waning gibbous Moon shines at 94%, consider the faithfulness of our Creator. The heavens continue their ancient dance—Saturn shines steadily in the southeast, and Cassiopeia forms its distinctive W shape in the northeast. In this autumn evening, the cosmos reminds us that God's promises are as reliable as the stars themselves. When everything in life feels uncertain, look up. The same God who positioned each celestial body with mathematical precision holds your life with tender care. Tonight's sky over Macon, Georgia is a love letter written in starlight, reminding you that you are seen, known, and cherished by the Creator of galaxies. Step outside during 9:00 pm - 10:30 pm local time and let the vastness humble you, the beauty inspire you, and the order reassure you that divine love never fails.",
   "scriptureReference": "Psalm 147:4",
   "celestialConnection": "Look for Pegasus tonight, along with Jupiter, Saturn. The waning gibbous provides gentle lighting for observing God's handiwork.",
   "theme": "faithfulness",
@@ -22,5 +22,9 @@
   "location": "Macon, Georgia",
   "createdAt": "2025-10-08T00:59:48.265Z",
   "isFallback": false,
-  "version": "2.0"
+  "version": "2.0",
+  "scripture_check": "Psalm 147:4, reference exists",
+  "fact_check": "corrected, then passed",
+  "checked_at": "2026-12-28T18:15:41.611Z",
+  "checks": 4
 }

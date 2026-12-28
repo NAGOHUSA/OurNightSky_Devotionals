@@ -2,7 +2,7 @@
   "id": "devotional-2025-10-09",
   "date": "2025-10-09",
   "title": "Whispers in the Cosmic Cathedral",
-  "content": "The night sky transforms into a vast cathedral tonight. With waning gibbous serving as heaven's lantern at 75% brightness, Jupiter, Saturn, Venus (Evening Star) become altar candles in the cosmic sanctuary. The Summer Triangle sets in the western sky serves as tonight's celestial sermon, preached without words yet heard by every searching heart. In this autumn season over Macon, Georgia, creation's testimony grows louder in the quiet hours. Ancient light from distant stars reaches your eyes tonight—photons that began their journey years ago, arriving at precisely this moment to remind you of timeless truth. God speaks through the grandeur above, inviting you into deeper communion. During 9:00 pm - 10:30 pm local time, find a quiet spot and simply be present. Let the majesty overhead draw your spirit toward the Divine presence that fills every inch of space yet dwells intimately within your heart.",
+  "content": "The night sky transforms into a vast cathedral tonight. With the waning gibbous Moon, 87% lit, serving as heaven's lantern, Saturn becomes an altar candle in the cosmic sanctuary, while Venus and Jupiter wait to greet the dawn. The Summer Triangle, sinking slowly in the west, serves as tonight's celestial sermon, preached without words yet heard by every searching heart. In this autumn season over Macon, Georgia, creation's testimony grows louder in the quiet hours. Ancient light from distant stars reaches your eyes tonight—photons that began their journey years ago, arriving at precisely this moment to remind you of timeless truth. God speaks through the grandeur above, inviting you into deeper communion. During 9:00 pm - 10:30 pm local time, find a quiet spot and simply be present. Let the majesty overhead draw your spirit toward the Divine presence that fills every inch of space yet dwells intimately within your heart.",
   "scriptureReference": "Job 9:9",
   "celestialConnection": "Pegasus and Andromeda grace tonight's sky. Jupiter, Saturn, Venus (Evening Star) shine as faithful witnesses to God's creative power across autumn evenings.",
   "theme": "wonder",
@@ -22,5 +22,9 @@
   "location": "Macon, Georgia",
   "createdAt": "2025-10-09T01:00:43.598Z",
   "isFallback": false,
-  "version": "2.0"
+  "version": "2.0",
+  "scripture_check": "Job 9:9, reference exists",
+  "fact_check": "corrected, then passed",
+  "checked_at": "2026-12-28T18:15:42.556Z",
+  "checks": 4
 }

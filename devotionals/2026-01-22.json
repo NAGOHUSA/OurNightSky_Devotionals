@@ -2,9 +2,13 @@
   "app": "Our Night Sky",
   "date": "2026-01-22",
   "provider": "multi-fallback",
-  "words": 208,
+  "words": 210,
   "hemisphere": "Northern",
-  "content_markdown": "# Celestial Cartography\n## Scripture\n\"The heavens declare the glory of God; the skies proclaim the work of his hands.\" - Psalm 19:1\n\n## Reflection\nAs we gaze up at the winter night sky, we're reminded of the intricate map of celestial bodies that God has created. The constellations, like old friends, reappear in the sky, guiding us through the seasons. Just as a cartographer charts the terrain of our world, God has mapped out the vast expanse of the universe, assigning each star and planet its place in the grand scheme. This celestial cartography speaks to God's sovereignty and attention to detail, reassuring us that our lives are not without purpose or direction.\n\n## Prayer\nDear Heavenly Father, as we marvel at the starry sky, we're awestruck by your creative genius and faithfulness. Help us to navigate life's journey with the same sense of wonder and trust that comes from gazing at the celestial map you've created. Just as the constellations guide us through the seasons, may your Word and Spirit guide us through life's challenges, reminding us of your love and care for us. May we declare your glory and proclaim the work of your hands to a world in need of your light and direction.",
+  "content_markdown": "# Celestial Cartography\n\n## Scripture\n*\"The heavens declare the glory of God; the skies proclaim the work of His hands.\"* — Psalm 19:1 (BSB)\n\n## Reflection\nAs we gaze up at the winter night sky, we're reminded of the intricate map of celestial bodies that God has created. The constellations, like old friends, reappear in the sky, guiding us through the seasons. Just as a cartographer charts the terrain of our world, God has mapped out the vast expanse of the universe, assigning each star and planet its place in the grand scheme. This celestial cartography speaks to God's sovereignty and attention to detail, reassuring us that our lives are not without purpose or direction.\n\n## Prayer\nDear Heavenly Father, as we marvel at the starry sky, we're awestruck by your creative genius and faithfulness. Help us to navigate life's journey with the same sense of wonder and trust that comes from gazing at the celestial map you've created. Just as the constellations guide us through the seasons, may your Word and Spirit guide us through life's challenges, reminding us of your love and care for us. May we declare your glory and proclaim the work of your hands to a world in need of your light and direction. Amen.",
   "generated_at": "2026-01-22T09:22:13.938Z",
-  "uniqueness_check": "passed"
+  "uniqueness_check": "passed",
+  "scripture_check": "Psalm 19:1, exact text of the Berean Standard Bible",
+  "fact_check": "passed",
+  "checked_at": "2026-12-28T18:14:56.216Z",
+  "checks": 4
 }

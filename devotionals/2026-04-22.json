@@ -2,9 +2,13 @@
   "app": "Our Night Sky",
   "date": "2026-04-22",
   "provider": "multi-fallback",
-  "words": 212,
+  "words": 214,
   "hemisphere": "Northern",
-  "content_markdown": "# Lunar Cycles and Faithful Renewal\n## Scripture\n\"But those who hope in the Lord will renew their strength. They will soar on wings like eagles; they will run and not grow weary, they will walk and not be faint.\" - Isaiah 40:31\n\n## Reflection\nAs we gaze up at the night sky, we're reminded of the lunar cycles that govern the tides and the seasons. The moon waxes and wanes, a constant reminder of the ebbs and flows of life. Yet, even in the darkest phases, the moon remains, a steady presence in the darkness. So too, our faith is strengthened by the promise of God's faithful renewal. Just as the moon is reborn with each new cycle, our spirits can be renewed by the hope we have in the Lord.\n\n## Prayer\nDear Heavenly Father, as we observe the lunar cycles, remind us of your faithful promise to renew our strength. Help us to soar on wings like eagles, to run without growing weary, and to walk without fainting. May our hope in you be the guiding force in our lives, illuminating even the darkest phases. Renew our spirits, O Lord, and grant us the courage to face each new day with confidence in your eternal love and care. Amen.",
+  "content_markdown": "# Lunar Cycles and Faithful Renewal\n\n## Scripture\n*\"But those who wait upon the LORD will renew their strength; they will mount up with wings like eagles; they will run and not grow weary, they will walk and not faint.\"* — Isaiah 40:31 (BSB)\n\n## Reflection\nAs we gaze up at the night sky, we're reminded of the lunar cycles that govern the tides and mark the months. The moon waxes and wanes, a constant reminder of the ebbs and flows of life. Yet, even in the darkest phases, the moon remains, a steady presence in the darkness. So too, our faith is strengthened by the promise of God's faithful renewal. Just as the moon is reborn with each new cycle, our spirits can be renewed by the hope we have in the Lord.\n\n## Prayer\nDear Heavenly Father, as we observe the lunar cycles, remind us of your faithful promise to renew our strength. Help us to soar on wings like eagles, to run without growing weary, and to walk without fainting. May our hope in you be the guiding force in our lives, illuminating even the darkest phases. Renew our spirits, O Lord, and grant us the courage to face each new day with confidence in your eternal love and care. Amen.",
   "generated_at": "2026-04-22T09:28:31.602Z",
-  "uniqueness_check": "passed"
+  "uniqueness_check": "passed",
+  "scripture_check": "Isaiah 40:31, exact text of the Berean Standard Bible",
+  "fact_check": "corrected, then passed",
+  "checked_at": "2026-12-28T18:14:18.111Z",
+  "checks": 4
 }

@@ -2,9 +2,13 @@
   "app": "Our Night Sky",
   "date": "2026-05-30",
   "provider": "multi-fallback",
-  "words": 222,
+  "words": 273,
   "hemisphere": "Northern",
-  "content_markdown": "# Cosmic Cartography: Mapping the Expanse of God's Love\n## Scripture\n## Reflection\nThe universe is vast and complex, with billions of galaxies, stars, and planets. Yet, despite its enormity, the Bible tells us that God is intimately acquainted with every aspect of creation. In Job 38:4-7, we read, \"Where were you when I laid the earth's foundation? Tell me, if you understand. Who marked off its dimensions? Surely you know! Who stretched a measuring line across it? On what were its footings set, or who laid its cornerstone—while the morning stars sang together and all the angels shouted for joy?\" This passage reminds us that God is the cosmic cartographer, mapping the expanse of His love and creation.\n## Prayer\nDear Heavenly Father, as we gaze up at the night sky, we are reminded of Your infinite power and wisdom. Help us to see the universe as a reflection of Your love and care for us. May we be awed by the complexity and beauty of creation, and may our hearts be filled with wonder and praise for You. As we navigate the complexities of life, guide us by Your wisdom and love, and may we always remember that You are the One who has mapped the expanse of our lives with purpose and meaning. In Jesus' name, we pray. Amen.",
+  "content_markdown": "# Cosmic Cartography: Mapping the Expanse of God's Love\n\n## Scripture\n*\"Where were you when I laid the foundations of the earth? Tell Me, if you have understanding. Who fixed its measurements? Surely you know! Or who stretched a measuring line across it? On what were its foundations set, or who laid its cornerstone, while the morning stars sang together and all the sons of God shouted for joy?\"* — Job 38:4–7 (BSB)\n\n## Reflection\nThe universe is vast and complex, with billions of galaxies, stars, and planets. Yet, despite its enormity, the Bible tells us that God is intimately acquainted with every aspect of creation. In Job 38:4-7, God asks where we were when He laid the earth's foundation, who marked off its dimensions and stretched a measuring line across it, and on what its footings were set, while the morning stars sang together and all the angels shouted for joy. This passage reminds us that God is the cosmic cartographer, mapping the expanse of His love and creation.\n\n## Prayer\nDear Heavenly Father, as we gaze up at the night sky, we are reminded of Your infinite power and wisdom. Help us to see the universe as a reflection of Your love and care for us. May we be awed by the complexity and beauty of creation, and may our hearts be filled with wonder and praise for You. As we navigate the complexities of life, guide us by Your wisdom and love, and may we always remember that You are the One who has mapped the expanse of our lives with purpose and meaning. In Jesus' name, we pray. Amen.",
   "generated_at": "2026-05-30T09:34:26.467Z",
-  "uniqueness_check": "passed"
+  "uniqueness_check": "passed",
+  "scripture_check": "Job 38:4–7, exact text of the Berean Standard Bible",
+  "fact_check": "corrected, then passed",
+  "checked_at": "2026-12-28T18:14:01.851Z",
+  "checks": 4
 }
