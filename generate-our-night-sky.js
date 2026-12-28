@@ -1,316 +1,191 @@
 /**
- * generate-our-night-sky.js
- * Creates a devotional JSON for Our Night Sky with anti-repetition safeguards.
+ * generate-our-night-sky.js: writes one checked devotional (devotionals/YYYY-MM-DD.json).
+ *
+ * 1. The AI picks a passage; checks.js looks up the exact words (Berean Standard Bible).
+ * 2. The AI writes the title, reflection and prayer around that text and the real sky for the date.
+ * 3. checks.js tests what a computer can settle; a second AI call then fact-checks every claim.
+ * 4. Problems go back to the writer. If it never comes out clean, NOTHING is published and the run fails:
+ *    the next run tries again, and the page shows the newest devotional meanwhile.
+ *
+ * REVIEW_ONLY=true checks an existing devotional and only prints the result.
+ * DRY_RUN=true writes a new one and only prints it.
  */
-
 import fs from "fs";
 import path from "path";
-import crypto from "crypto";
+import fetch from "node-fetch";
+import { lookup, scriptureBlock, hardProblems, skyFacts } from "./checks.js";
 
-// === CONFIG ===
 const targetDate = process.env.TARGET_DATE || new Date().toISOString().slice(0, 10);
-const force = (process.env.FORCE_OVERWRITE || "false").toLowerCase() === "true";
-const outDir = "devotionals";
-if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
-const outPath = path.join(outDir, `${targetDate}.json`);
+const on = k => (process.env[k] || "false").toLowerCase() === "true";
+const force = on("FORCE_OVERWRITE"), dry = on("DRY_RUN"), reviewOnly = on("REVIEW_ONLY");
+const outDir = "devotionals", outPath = path.join(outDir, `${targetDate}.json`);
+fs.mkdirSync(outDir, { recursive: true });
 
-// === SAFETY ===
-if (fs.existsSync(outPath) && !force) {
+if (fs.existsSync(outPath) && !force && !dry && !reviewOnly) {
   console.log(`File already exists for ${targetDate}. Use FORCE_OVERWRITE=true to replace.`);
   process.exit(0);
 }
 
-// === ANTI-REPETITION: Load existing devotionals ===
-function loadExistingDevotionals() {
-  const existing = [];
-  if (!fs.existsSync(outDir)) return existing;
-  
-  const files = fs.readdirSync(outDir)
-    .filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f))
-    .sort()
-    .slice(-90); // Last 90 days to check for repetition
-  
-  for (const file of files) {
-    try {
-      const content = JSON.parse(fs.readFileSync(path.join(outDir, file), 'utf8'));
-      if (content.content_markdown) {
-        existing.push({
-          date: content.date,
-          content: content.content_markdown,
-          // Extract key phrases for comparison
-          title: extractTitle(content.content_markdown),
-          scripture: extractScripture(content.content_markdown),
-          hash: hashContent(content.content_markdown)
+// === AI services, in order. A service without a key, credit or model is skipped. ===
+const SERVICES = [
+  { name: "deepseek", url: "https://api.deepseek.com/v1/chat/completions", key: process.env.DEEPSEEK_API_KEY, model: "deepseek-chat" },
+  { name: "openai", url: "https://api.openai.com/v1/chat/completions", key: process.env.OPENAI_API_KEY, model: "gpt-4o-mini" },
+];
+let lastService = "";
+async function ask(system, user, { json = false, temperature = 0.9 } = {}) {
+  for (const s of SERVICES) {
+    if (!s.key) continue;
+    for (let i = 0; i < 2; i++) {
+      try {
+        const res = await fetch(s.url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.key}` },
+          body: JSON.stringify({ model: s.model, messages: [{ role: "system", content: system }, { role: "user", content: user }], max_tokens: 3000, temperature, ...(json && { response_format: { type: "json_object" } }) }),
         });
-      }
-    } catch (err) {
-      console.warn(`Could not read ${file}:`, err.message);
+        if (!res.ok) throw new Error(`${res.status}: ${(await res.text()).slice(0, 200)}`);
+        const c = (await res.json()).choices?.[0];
+        if (c?.finish_reason === "length") throw new Error("the answer was cut off");
+        const text = c?.message?.content?.trim();
+        if (!text) throw new Error("empty answer");
+        lastService = s.name;
+        return json ? JSON.parse(text) : text;
+      } catch (err) { console.error(`${s.name} failed: ${err.message}`); }
     }
   }
-  
-  console.log(`📚 Loaded ${existing.length} recent devotionals for comparison`);
-  return existing;
+  throw new Error("No AI service answered.");
 }
 
-function extractTitle(markdown) {
-  const match = markdown.match(/^#\s+(.+)$/m);
-  return match ? match[1].trim().toLowerCase() : '';
-}
-
-function extractScripture(markdown) {
-  const match = markdown.match(/##\s+Scripture\s*\n[>\s]*(.+?)(?=\n\n|$)/s);
-  return match ? match[1].trim().toLowerCase() : '';
-}
-
-function hashContent(text) {
-  // Create a hash of the content for exact duplicate detection
-  return crypto.createHash('md5').update(text.toLowerCase().trim()).digest('hex');
-}
-
-function calculateSimilarity(str1, str2) {
-  // Simple word-based similarity check
-  const words1 = new Set(str1.toLowerCase().split(/\s+/).filter(w => w.length > 3));
-  const words2 = new Set(str2.toLowerCase().split(/\s+/).filter(w => w.length > 3));
-  
-  const intersection = new Set([...words1].filter(x => words2.has(x)));
-  const union = new Set([...words1, ...words2]);
-  
-  return intersection.size / union.size;
-}
-
-function checkForRepetition(newContent, existingDevotionals) {
-  const newTitle = extractTitle(newContent);
-  const newScripture = extractScripture(newContent);
-  const newHash = hashContent(newContent);
-  
-  for (const existing of existingDevotionals) {
-    // Check for exact duplicate
-    if (existing.hash === newHash) {
-      console.error(`❌ EXACT DUPLICATE detected from ${existing.date}`);
-      return { isDuplicate: true, reason: 'exact_match', date: existing.date };
-    }
-    
-    // Check for very similar titles
-    if (newTitle && existing.title) {
-      const titleSimilarity = calculateSimilarity(newTitle, existing.title);
-      if (titleSimilarity > 0.7) {
-        console.warn(`⚠️  Very similar title to ${existing.date}: "${existing.title}" vs "${newTitle}" (${Math.round(titleSimilarity * 100)}% similar)`);
-        return { isDuplicate: true, reason: 'similar_title', date: existing.date, similarity: titleSimilarity };
-      }
-    }
-    
-    // Check for same scripture reference
-    if (newScripture && existing.scripture && newScripture === existing.scripture) {
-      console.warn(`⚠️  Same scripture as ${existing.date}: ${existing.scripture}`);
-      // Allow same scripture but flag it
-    }
-    
-    // Check for very similar content (50%+ word overlap)
-    const contentSimilarity = calculateSimilarity(newContent, existing.content);
-    if (contentSimilarity > 0.5) {
-      console.error(`❌ Content too similar to ${existing.date} (${Math.round(contentSimilarity * 100)}% similar)`);
-      return { isDuplicate: true, reason: 'similar_content', date: existing.date, similarity: contentSimilarity };
-    }
-  }
-  
-  return { isDuplicate: false };
-}
-
-// === AI CALLS (fallback chain) ===
-import fetch from "node-fetch";
-
-async function callAI(provider, body) {
+// === What was used lately ===
+const recent = fs.readdirSync(outDir).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f) && f.slice(0, 10) !== targetDate).sort().slice(-90).flatMap(f => {
   try {
-    const urls = {
-      openai: "https://api.openai.com/v1/chat/completions",
-      groq: "https://api.groq.com/openai/v1/chat/completions",
-      deepseek: "https://api.deepseek.com/v1/chat/completions",
-    };
-    const keys = {
-      openai: process.env.OPENAI_API_KEY,
-      groq: process.env.GROQ_API_KEY,
-      deepseek: process.env.DEEPSEEK_API_KEY,
-    };
-    
-    if (!keys[provider]) {
-      console.log(`⚠️  ${provider} API key not configured, skipping...`);
-      return null;
-    }
-    
-    console.log(`🔄 Trying ${provider}...`);
-    const res = await fetch(urls[provider], {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${keys[provider]}`,
-      },
-      body: JSON.stringify(body),
-    });
-    
-    if (!res.ok) {
-      const errorText = await res.text();
-      throw new Error(`${provider} error ${res.status}: ${errorText}`);
-    }
-    
-    const data = await res.json();
-    const content = data.choices?.[0]?.message?.content?.trim();
-    
-    if (content) {
-      console.log(`✅ ${provider} succeeded!`);
-      return content;
-    }
-    
-    throw new Error(`${provider} returned empty content`);
-  } catch (err) {
-    console.error(`❌ ${provider} failed:`, err.message);
-    return null;
+    const md = JSON.parse(fs.readFileSync(path.join(outDir, f), "utf8")).content_markdown || "";
+    const sc = (md.match(/## Scripture\s*\n([\s\S]*?)(?=\n## |$)/) || [])[1] || "";
+    const m = sc.match(/((?:[1-3] )?[A-Z][a-z]+(?: of [A-Z][a-z]+)?) (\d+:[\d,–— -]*\d)/);
+    return [{ date: f.slice(0, 10), title: (md.match(/^#\s+(.+)$/m) || [])[1] || "", ref: m ? `${m[1]} ${m[2]}` : "", md }];
+  } catch { return []; }
+});
+const versesOf = ref => { const p = lookup(ref); return p ? p.nums.map(n => `${p.chapter}:${n}`) : []; };
+const usedVerses = new Set(recent.slice(-60).flatMap(r => versesOf(r.ref)));
+const words = s => new Set(s.toLowerCase().split(/\W+/).filter(w => w.length > 3));
+const alike = (a, b) => { const x = words(a), y = words(b), both = [...x].filter(w => y.has(w)).length; return both / (x.size + y.size - both || 1); };
+
+const sky = skyFacts(targetDate);
+
+const WRITER = `You write the daily devotional for Our Night Sky, a Christian astronomy ministry followed by families across the United States. Voice: warm, awe-inspired and grounded, like a friend at the telescope. Never academic, preachy or salesy.
+
+Rules:
+- Every astronomy statement must be plainly true. Prefer one well-known fact, explained simply, over several doubtful ones. Leave out anything you are not sure of, including numbers and superlatives.
+- Anything about what can be seen on this date (Moon, planets, stars, meteors, eclipses, directions, times) must agree with the calculated sky you are given. If it isn't in there, don't claim it.
+- Stay faithful to what the passage says in its own context.
+- Never quote any other Bible verse, hymn, author or saying, and use no quotation marks except to repeat words from the given passage exactly. You may name another verse by reference only if you are certain of it.
+- No dashes (— or –). Use commas or full stops.
+- Do not say "over Georgia" or name any town.`;
+
+const CHECKER = `You are a strict fact-checker with expert knowledge of astronomy and the Bible. You check a short devotional before it is published to thousands of people. Go through it sentence by sentence. For every sentence that states something about astronomy, nature, history or the Bible, decide whether it is true as an ordinary reader would understand it.
+Report as a problem:
+- any astronomy or science statement that is false, misleading, exaggerated or doubtful. Common traps: what makes the Milky Way glow (it is unresolved starlight; dust between the stars mostly blocks it), claims that ALL visible stars are ancient, dead or far older than people (many are only tens of light years away), stars being "sharper" or closer in winter, confusing meteors with comets, the cause of Moon phases;
+- anything about tonight's sky that disagrees with the calculated sky;
+- a Bible statement that is not in the passage or reference named, or takes the passage against its context.
+Do not report metaphor, prayer, personal application, style, or ordinary Christian belief.
+Answer in JSON: {"claims":[{"sentence":"...","true":true,"why":"..."}],"problems":[{"sentence":"...","why":"...","fix":"..."}]}. "problems" is empty when everything is true.`;
+
+async function review(md) {
+  // Two separate readings: a problem that either one finds counts.
+  const user = `CALCULATED SKY\n${sky}\n\nDEVOTIONAL\n${md}`;
+  const found = [];
+  for (const temperature of [0, 0.4]) {
+    const r = await ask(CHECKER, user, { json: true, temperature });
+    if (!Array.isArray(r.claims) || !Array.isArray(r.problems)) throw new Error("The checker's answer could not be read.");
+    found.push(...r.problems, ...r.claims.filter(c => c.true === false).map(c => ({ sentence: c.sentence, why: c.why })));
   }
+  return found.filter((p, i) => found.findIndex(q => q.sentence === p.sentence) === i).map(p => `"${p.sentence}" ${p.why || ""}${p.fix ? ` Suggested: ${p.fix}` : ""}`);
 }
 
-// Build the prompt with variety instructions
-function buildPrompt(existingDevotionals, attemptNumber = 1) {
-  const today = new Date(targetDate);
-  const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / 86400000);
-  const season = getSeason(today);
-  
-  // Get recent titles to avoid
-  const recentTitles = existingDevotionals.slice(-10).map(d => d.title).filter(Boolean);
-  const recentScriptures = existingDevotionals.slice(-30).map(d => d.scripture).filter(Boolean);
-  
-  const basePrompt = `You are writing devotional #${dayOfYear} for ${targetDate} (${season} season) for "Our Night Sky" - a Christian devotional app that connects faith with celestial observations.
+async function choosePassage(tried) {
+  const avoid = [...new Set([...recent.slice(-60).map(r => r.ref).filter(Boolean), ...tried])];
+  const r = await ask("You choose Bible passages for a daily devotional about the night sky and faith. Answer in JSON.",
+    `Date: ${targetDate}. Suggest 8 different passages of 1 to 4 consecutive verses, from different books, that suit a short devotional linked to the night sky, light, darkness, creation, waiting, wonder or God's care. Reach beyond the famous star verses.
+Do NOT suggest any of these, or passages that share verses with them: ${avoid.join("; ")}
+Format: {"passages":["Isaiah 60:19-20", ...]}`, { json: true, temperature: 1.1 });
+  for (const ref of r.passages || []) {
+    const p = lookup(ref);
+    if (p && p.nums.length <= 5 && p.text.length < 600 && !tried.includes(p.ref) && !versesOf(p.ref).some(v => usedVerses.has(v))) return p;
+  }
+  return null;
+}
 
-CRITICAL REQUIREMENTS FOR UNIQUENESS:
-1. Create a completely fresh and original devotional - avoid repeating themes from recent devotionals
-2. Choose a DIFFERENT scripture passage than recent ones
-3. Use a unique title that hasn't been used before
-4. Explore a different aspect of God's creation or celestial theme
+// Puts the looked-up verse in place, whatever the writer returned there.
+function assemble(text, p) {
+  const get = n => (text.match(new RegExp(`##\\s*${n}\\s*\\n([\\s\\S]*?)(?=\\n##\\s|$)`, "i")) || [])[1]?.trim() || "";
+  const title = ((text.match(/^#\s+(.+)$/m) || [])[1] || "").replace(/[*_"“”]/g, "").trim();
+  return `# ${title}\n\n## Scripture\n${scriptureBlock(p)}\n\n## Reflection\n${get("Reflection")}\n\n## Prayer\n${get("Prayer")}`;
+}
 
-${recentTitles.length > 0 ? `Recent titles to AVOID repeating:\n${recentTitles.map(t => `- "${t}"`).join('\n')}\n` : ''}
+function repeats(md) {
+  const title = md.match(/^# (.+)$/m)?.[1] || "";
+  const r = recent.find(x => alike(title, x.title) > 0.6 || alike(md, x.md) > 0.5);
+  return r ? [`It is too much like the devotional of ${r.date}, "${r.title}". Write a different title and take a different angle.`] : [];
+}
 
-${recentScriptures.length > 0 ? `Recent scriptures used (choose something DIFFERENT):\n${recentScriptures.slice(0, 5).map(s => `- ${s}`).join('\n')}\n` : ''}
+async function write() {
+  const tried = [];
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const p = await choosePassage(tried);
+    if (!p) { console.log(`Attempt ${attempt}: no unused passage offered.`); continue; }
+    tried.push(p.ref);
+    console.log(`\nAttempt ${attempt}: ${p.ref}`);
+    const task = `Write the devotional for ${targetDate}.
 
-THEME IDEAS FOR VARIETY (pick one that feels fresh):
-- Phases of moon and seasons of faith
-- Constellations and God's promises (Abraham's descendants)
-- Planets and God's sovereignty over all creation
-- Meteor showers and God's sudden grace
-- The Milky Way and our place in God's vast plan
-- Northern lights and the glory of God
-- Eclipse events and times of spiritual testing
-- Morning/evening star and Jesus the light
-- Deep space and God's infinite nature
-- Comets and life's brief journey with eternal purpose
+PASSAGE: ${p.ref} (Berean Standard Bible)
+${p.text}
 
-${attemptNumber > 1 ? `\n⚠️ ATTEMPT #${attemptNumber}: The previous devotional was too similar to an existing one. Please create something MORE UNIQUE with a completely different angle, scripture, and theme.\n` : ''}
+CALCULATED SKY
+${sky}
 
-Output in Markdown with these sections:
-# [Unique Title]
-## Scripture
+RECENT TITLES (yours must be clearly different, also in its pattern): ${recent.slice(-20).map(r => r.title).join("; ")}
+
+Reflection 150 to 200 words in 2 to 4 paragraphs, prayer 40 to 60 words ending with Amen. Answer with exactly this Markdown and nothing else:
+# Title
 ## Reflection
+...
 ## Prayer
-
-Keep it 200-250 words, warm, encouraging, and theologically sound.`;
-
-  return basePrompt;
-}
-
-function getSeason(date) {
-  const month = date.getMonth() + 1;
-  if (month >= 3 && month <= 5) return 'Spring';
-  if (month >= 6 && month <= 8) return 'Summer';
-  if (month >= 9 && month <= 11) return 'Fall';
-  return 'Winter';
-}
-
-async function generate() {
-  // Load existing devotionals for comparison
-  const existingDevotionals = loadExistingDevotionals();
-  
-  const maxAttempts = 3;
-  let content = null;
-  
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    console.log(`\n🎯 Generation attempt ${attempt}/${maxAttempts}`);
-    
-    const prompt = buildPrompt(existingDevotionals, attempt);
-    
-    // Each provider needs its own model configuration
-    const groqBody = {
-      model: "llama-3.3-70b-versatile",
-      messages: [{ role: "user", content: prompt }],
-      max_tokens: 600,
-      temperature: 0.9 + (attempt * 0.05), // Increase temperature with each attempt for more variety
-    };
-
-    const openaiBody = {
-      model: "gpt-4o-mini",
-      messages: [{ role: "user", content: prompt }],
-      max_tokens: 600,
-      temperature: 0.9 + (attempt * 0.05),
-    };
-
-    const deepseekBody = {
-      model: "deepseek-chat",
-      messages: [{ role: "user", content: prompt }],
-      max_tokens: 600,
-      temperature: 0.9 + (attempt * 0.05),
-    };
-
-    // Try providers in order
-    content =
-      (await callAI("groq", groqBody)) ||
-      (await callAI("openai", openaiBody)) ||
-      (await callAI("deepseek", deepseekBody));
-
-    if (!content) {
-      console.error("All providers failed for this attempt.");
-      if (attempt < maxAttempts) {
-        console.log("Retrying with next attempt...");
-        continue;
-      }
-      console.error("All providers failed — cannot generate content.");
-      process.exit(1);
-    }
-    
-    // Check for repetition
-    console.log("\n🔍 Checking for repetition...");
-    const checkResult = checkForRepetition(content, existingDevotionals);
-    
-    if (!checkResult.isDuplicate) {
-      console.log("✅ Content is unique!");
-      break;
-    }
-    
-    console.error(`\n❌ Repetition detected: ${checkResult.reason} (similar to ${checkResult.date})`);
-    
-    if (attempt < maxAttempts) {
-      console.log(`🔄 Retrying with more specific instructions to ensure uniqueness...\n`);
-      content = null; // Reset for retry
-    } else {
-      console.error("\n⚠️  Max attempts reached. Using content despite similarity (consider manual review).");
+...`;
+    let md = assemble(await ask(WRITER, task), p);
+    for (let round = 0; round <= 3; round++) {
+      let problems = [...hardProblems(md), ...repeats(md)];
+      if (!problems.length) problems = await review(md);
+      if (!problems.length) { console.log("Passed every check."); return { md, p, rounds: round }; }
+      console.log(`Round ${round + 1}, ${problems.length} problem(s):\n- ${problems.join("\n- ")}`);
+      if (round < 3) md = assemble(await ask(WRITER, `${task}\n\nYOUR DRAFT\n${md}\n\nA checker found these problems. Fix each one, by removing the statement if it can't be made plainly true, and keep the rest:\n- ${problems.join("\n- ")}`, { temperature: 0.5 }), p);
     }
   }
-
-  if (!content) {
-    console.error("Failed to generate unique content after all attempts.");
-    process.exit(1);
-  }
-
-  const payload = {
-    app: "Our Night Sky",
-    date: targetDate,
-    provider: "multi-fallback",
-    words: content.split(/\s+/).length,
-    hemisphere: "Northern",
-    content_markdown: content,
-    generated_at: new Date().toISOString(),
-    uniqueness_check: "passed"
-  };
-
-  fs.writeFileSync(outPath, JSON.stringify(payload, null, 2));
-  console.log(`\n✅ Wrote devotional to ${outPath}`);
-  console.log(`📊 Word count: ${payload.words}`);
-  console.log(`🎯 Uniqueness: Verified against ${existingDevotionals.length} recent devotionals`);
+  return null;
 }
 
-await generate();
+if (reviewOnly) {
+  const md = JSON.parse(fs.readFileSync(outPath, "utf8")).content_markdown;
+  console.log(`REVIEW of ${targetDate}\nSky:\n${sky}\n`);
+  const hard = hardProblems(md), soft = await review(md);
+  console.log(`Computer checks:\n- ${hard.join("\n- ") || "none"}\nFact check:\n- ${soft.join("\n- ") || "none"}`);
+  process.exit(0);
+}
+
+const done = await write();
+if (!done) {
+  console.error(`No devotional for ${targetDate} passed the checks, so nothing was published.`);
+  process.exit(1);
+}
+const payload = {
+  app: "Our Night Sky",
+  date: targetDate,
+  provider: lastService,
+  words: done.md.split(/\s+/).length,
+  hemisphere: "Northern",
+  content_markdown: done.md,
+  generated_at: new Date().toISOString(),
+  uniqueness_check: "passed",
+  scripture_check: `${done.p.ref}, exact text of the Berean Standard Bible`,
+  fact_check: `passed after ${done.rounds} correction round(s)`,
+};
+if (dry) console.log(`\nDRY RUN, nothing saved:\n\n${done.md}`);
+else { fs.writeFileSync(outPath, JSON.stringify(payload, null, 2)); console.log(`Wrote ${outPath}`); }

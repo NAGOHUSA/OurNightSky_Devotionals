@@ -8,6 +8,7 @@
     "generate": "node generate-our-night-sky.js"
   },
   "dependencies": {
+    "astronomy-engine": "^2.1.19",
     "node-fetch": "^3.3.2"
   }
 }

@@ -1,0 +1,106 @@
+// checks.js: everything a devotional must pass before it is published.
+// 1. Scripture is never quoted from the AI's memory: verses are looked up in bible/bsb.txt
+//    (Berean Standard Bible, public domain, from bereanbible.com).
+// 2. The real evening sky for the date is calculated, so "tonight" claims can be compared with it.
+import fs from "fs";
+import * as Astronomy from "astronomy-engine";
+
+const verses = new Map(), order = [];
+for (const line of fs.readFileSync(new URL("./bible/bsb.txt", import.meta.url), "utf8").split(/\r?\n/)) {
+  const m = line.match(/^(.+ \d+:\d+)\t(.+)$/);
+  if (m) { verses.set(m[1], m[2].trim()); order.push(m[1]); }
+}
+const books = new Map(order.map(r => [r.replace(/ \d+:\d+$/, "").toLowerCase(), r.replace(/ \d+:\d+$/, "")]));
+books.set("psalms", "Psalm"); books.set("song of songs", "Song of Solomon"); books.set("revelations", "Revelation");
+
+// "Job 38:4-5, 7" -> { ref, text }. null when it isn't a real passage.
+export function lookup(ref) {
+  const m = String(ref).replace(/[–—]/g, "-").replace(/\((?:[A-Z]{2,5})\)/g, "").trim().match(/^((?:[1-3] )?[A-Za-z ]+?) (\d+):([\d,\- ]+)$/);
+  const book = m && books.get(m[1].toLowerCase());
+  if (!book) return null;
+  const nums = [];
+  for (const part of m[3].split(",")) {
+    const r = part.trim().match(/^(\d+)(?:-(\d+))?$/);
+    if (!r) return null;
+    const a = +r[1], b = +(r[2] || r[1]);
+    if (b < a || b - a > 12) return null;
+    for (let v = a; v <= b; v++) nums.push(v);
+  }
+  let text = "", last = 0;
+  for (const v of nums) {
+    const t = verses.get(`${book} ${m[2]}:${v}`);
+    if (!t) return null;
+    text += (text ? (v === last + 1 ? " " : " ... ") : "") + t;
+    last = v;
+  }
+  return { ref: `${book} ${m[2]}:${m[3].replace(/\s+/g, "").replace(/,/g, ", ").replace(/-/g, "–")}`, text, nums, chapter: `${book} ${m[2]}` };
+}
+
+// The Scripture section, in the shape the page and the apps already read. Quotation marks inside a verse
+// become single ones, and one that opens or closes outside the passage is completed.
+export function scriptureBlock(p) {
+  const opens = (p.text.match(/“/g) || []).length, closes = (p.text.match(/”/g) || []).length;
+  let t = p.text;
+  if (opens > closes) t += "”"; else if (closes > opens) t = "“" + t;
+  t = t.replace(/— /g, "—").replace(/“/g, "‘").replace(/”/g, "’").replace(/[,;:]$/, ".");
+  return `*"${t}"* — ${p.ref} (BSB)`;
+}
+
+const norm = s => s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+let whole;
+// Problems a computer can settle without any AI.
+export function hardProblems(md) {
+  const out = [];
+  const part = n => (md.match(new RegExp(`## ${n}\\s*\\n([\\s\\S]*?)(?=\\n## |$)`)) || [])[1]?.trim() || "";
+  const title = (md.match(/^# (.+)$/m) || [])[1], sc = part("Scripture"), re = part("Reflection"), pr = part("Prayer");
+  if (!title) out.push("There is no title.");
+  if (re.length < 500) out.push("The reflection is missing or too short.");
+  if (!/amen\W*$/i.test(pr)) out.push("The prayer is missing or cut off: it must end with Amen.");
+  const ref = (sc.match(/— (.+?) \(BSB\)$/) || [])[1], p = ref && lookup(ref);
+  if (!p || scriptureBlock(p) !== sc) out.push("The Scripture section is not the exact Berean text.");
+  whole ??= norm([...verses.values()].join(" "));
+  // apostrophes are not quotation marks: only straight or curly double quotes are read
+  for (const q of `${title}\n${re}\n${pr}`.matchAll(/["“]([^"“”]{12,}?)["”]/g)) {
+    const n = norm(q[1]);
+    if (n.split(" ").length >= 4 && !whole.includes(n)) out.push(`"${q[1]}" is in quotation marks but is not in the Berean Standard Bible word for word. Use your own words without quotation marks.`);
+  }
+  for (const r of `${re}\n${pr}`.matchAll(/\b((?:[1-3] )?[A-Z][a-z]+(?: of [A-Z][a-z]+)?) (\d+:\d+(?:[-–]\d+)?)/g))
+    if (books.has(r[1].toLowerCase()) && !lookup(`${r[1]} ${r[2]}`)) out.push(`${r[0]} does not exist.`);
+  if (/[—–](?!\d)/.test(re + pr + title)) out.push("Do not use dashes (— or –) in the title, reflection or prayer.");
+  return out;
+}
+
+// === The real sky ===
+const STARS = { Sirius: [6.752, -16.72], Betelgeuse: [5.919, 7.41], Rigel: [5.242, -8.2], Capella: [5.278, 46.0], Aldebaran: [4.599, 16.51], Procyon: [7.655, 5.22], Pollux: [7.755, 28.03], Regulus: [10.139, 11.97], Spica: [13.42, -11.16], Arcturus: [14.261, 19.18], Vega: [18.616, 38.78], Altair: [19.846, 8.87], Deneb: [20.69, 45.28], Antares: [16.49, -26.43], Fomalhaut: [22.961, -29.62], Polaris: [2.53, 89.26], "the Pleiades": [3.79, 24.1], "Orion's Belt": [5.603, -1.2], "the Big Dipper": [12.2, 56], "Cassiopeia": [1.0, 60.5], "the Andromeda Galaxy": [0.712, 41.27] };
+const SHOWERS = [["Quadrantids", 1, 3, 4], ["Lyrids", 4, 21, 22], ["Eta Aquariids", 5, 5, 6], ["Perseids", 8, 11, 13], ["Orionids", 10, 20, 22], ["Leonids", 11, 16, 18], ["Geminids", 12, 12, 14], ["Ursids", 12, 21, 23]];
+const dir = az => ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(az / 45) % 8];
+const high = a => a > 60 ? "high overhead" : a > 25 ? "halfway up" : "low";
+
+export function skyFacts(date) {
+  // Middle of the United States; local solar time, so it holds from coast to coast
+  const obs = new Astronomy.Observer(39, -98, 300);
+  const [y, mo, d] = date.split("-").map(Number);
+  const at = h => new Date(Date.UTC(y, mo - 1, d, h + 6, 32));
+  const place = (ra, dec, t) => { const h = Astronomy.Horizon(t, obs, ra, dec, "normal"); return h.altitude > 8 ? `${high(h.altitude)} in the ${dir(h.azimuth)}` : null; };
+  const body = (b, t) => { const e = Astronomy.Equator(b, t, obs, true, true); return place(e.ra, e.dec, t); };
+  const sun = Astronomy.SearchRiseSet("Sun", obs, -1, at(12), 1);
+  const dusk = new Date(sun.date.getTime() + 75 * 60e3), nine = at(21), dawn = at(5.25);
+  const phase = Astronomy.MoonPhase(nine), lit = Math.round(Astronomy.Illumination("Moon", nine).phase_fraction * 100);
+  const name = lit >= 99 ? "full" : lit <= 1 ? "new" : Math.abs(lit - 50) <= 4 ? (phase < 180 ? "first quarter" : "last quarter") : (phase < 180 ? "waxing " : "waning ") + (lit < 50 ? "crescent" : "gibbous");
+  const out = [`Date: ${date}. Everything here is calculated for the United States.`, `Moon: ${name}, ${lit}% lit. At 9 PM it is ${body("Moon", nine) || "below the horizon or very low"}.`];
+  for (const [when, t] of [["About an hour after sunset", dusk], ["At 9 PM", nine], ["Before dawn", dawn]]) {
+    const p = ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"].map(b => [b, body(b, t)]).filter(x => x[1]);
+    out.push(`${when}, planets up: ${p.map(x => `${x[0]} (${x[1]})`).join(", ") || "none"}.`);
+  }
+  for (const [when, t] of [["About an hour after sunset", dusk], ["At 9 PM", nine]]) {
+    const up = [], down = [];
+    for (const [n, [ra, dec]] of Object.entries(STARS)) { const p = place(ra, dec, t); p ? up.push(`${n} (${p})`) : down.push(n); }
+    out.push(`${when}, up: ${up.join(", ")}. Not up: ${down.join(", ")}.`);
+  }
+  const sh = SHOWERS.find(([, m, a, b]) => m === mo && d >= a - 1 && d <= b + 1);
+  out.push(sh ? `Meteor shower near its peak: ${sh[0]}.` : "No major meteor shower peaks tonight.");
+  const noon = at(0), le = Astronomy.SearchLunarEclipse(noon), se = Astronomy.SearchGlobalSolarEclipse(noon);
+  const near = t => Math.abs(t.date - noon) < 36 * 3600e3;
+  out.push(near(le.peak) ? `A ${le.kind} lunar eclipse happens at ${le.peak.date.toISOString()}.` : near(se.peak) ? `A ${se.kind} solar eclipse happens at ${se.peak.date.toISOString()} somewhere on Earth.` : "No eclipse today or tonight.");
+  return out.join("\n");
+}

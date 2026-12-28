@@ -16,6 +16,11 @@ on:
         type: boolean
         default: false
         required: false
+      mode:
+        description: "write = publish. try = write one, only show it in the log. review = check the existing one, only show the result."
+        type: choice
+        options: [write, try, review]
+        default: write
 
 permissions:
   contents: write
@@ -69,12 +74,13 @@ jobs:
         id: gen
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           TZ: "UTC"
           DATES: ${{ steps.date.outputs.value }}
           # Overwriting needs a date, so a blank manual run can never replace a published devotional.
           FORCE_OVERWRITE: ${{ github.event.inputs.target_date != '' && github.event.inputs.force_overwrite || 'false' }}
+          DRY_RUN: ${{ github.event.inputs.mode == 'try' }}
+          REVIEW_ONLY: ${{ github.event.inputs.mode == 'review' }}
         run: |
           FAILED=""
           for D in $DATES; do
@@ -85,11 +91,13 @@ jobs:
           echo "failed=$FAILED" >> "$GITHUB_OUTPUT"
 
       - name: Configure git
+        if: ${{ github.event.inputs.mode != 'try' && github.event.inputs.mode != 'review' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
       - name: Commit & push changes
+        if: ${{ github.event.inputs.mode != 'try' && github.event.inputs.mode != 'review' }}
         run: |
           set -e
           git add -A
