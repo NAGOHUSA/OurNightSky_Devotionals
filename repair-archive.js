@@ -1,8 +1,22 @@
 // repair-archive.js: checks devotionals already published and corrects only what is wrong.
 // Skips any that already carry a scripture_check. Writes repair-report.json (what was wrong, before and after).
 import fs from "fs";
-import { lookup, scriptureBlock, hardProblems, skyFacts } from "./checks.js";
-import { ask, review, WRITER } from "./ai.js";
+import { lookup, scriptureBlock, hardProblems, skyFacts, KNOWN } from "./checks.js";
+import { ask, review } from "./ai.js";
+
+const EDITOR = `You are a careful copy editor for Our Night Sky, a warm Christian astronomy devotional. You get a published devotional and a list of mistakes found in it. Correct ONLY those mistakes with small, exact edits.
+- Each edit replaces one whole sentence (or two neighbors, if they depend on each other). Everything you don't name stays exactly as it is.
+- "find" is copied character for character from the devotional: same punctuation, dashes, asterisks and quotes. Never touch the Scripture section, whose wording is fixed.
+- "replace" is plainly true, reads as naturally as the sentences around it, keeps the thought of the paragraph and has about the same length. Leave it empty only if the text reads well without the sentence. If a later sentence leans on the wrong idea, edit that one too.
+- Don't add new facts, numbers or superlatives. Don't write "most stars" or "every star" about ages or distances.
+- If words in quotation marks are not in the Berean Standard Bible, say the same thing without quotation marks, or quote the Scripture section exactly.
+- A devotional that describes the wrong sky for its date is corrected to what the calculated sky says, in the same gentle tone, without clock times or lists.
+- No new dashes.
+
+FACTS
+${KNOWN}
+
+Answer in JSON: {"edits":[{"find":"...","replace":"..."}]}`;
 
 const from = process.env.FROM || "2025-01-01", to = process.env.TO || "2099-01-01", limit = +(process.env.LIMIT || 9999);
 const files = fs.readdirSync("devotionals").filter(f => /^\d{4}-\d\d-\d\d\.json$/.test(f) && f.slice(0, 10) >= from && f.slice(0, 10) <= to).sort().reverse()
@@ -51,22 +65,21 @@ async function repair(f) {
     if (!problems.length) { clean = true; break; }
     log.push(...problems);
     if (round === 5) break;
-    const y = await ask(WRITER, `Below is a devotional for ${date} that is already published. A checker found mistakes in it. Correct ONLY the sentences with mistakes, plus what must change so the text still flows. Keep every other sentence word for word, and about the same length. If a statement can't be made plainly true, replace it with a simple true one or take it out.${round > 1 ? " Earlier corrections did not pass, so choose the simplest safe wording now." : ""}
-The Scripture text is fixed (Berean Standard Bible). Words of it that the reflection quotes must match it exactly.
-
-CALCULATED SKY FOR THAT DATE
+    const y = await ask(EDITOR, `${round > 1 ? "Earlier corrections did not pass. Choose the simplest safe wording, or take the statement out.\n\n" : ""}CALCULATED SKY FOR ${date}
 ${sky}
 
 DEVOTIONAL
 ${md}
 
 MISTAKES
-- ${problems.join("\n- ")}
-
-Answer in JSON: {"title":"...","reflection":"...","prayer":"..."}. Paragraphs are separated by a blank line.${old ? ' Leave "prayer" empty.' : ""}`, { json: true, temperature: 0.3 });
-    if (y.title) x.title = String(y.title).replace(/[*_"“”#]/g, "").trim();
-    if (y.reflection) x.reflection = String(y.reflection).replace(/^#+.*\n+/, "").trim();
-    if (y.prayer && !old) x.prayer = String(y.prayer).replace(/^#+.*\n+/, "").trim();
+- ${problems.join("\n- ")}`, { json: true, temperature: 0.2 + round * 0.1 });
+    for (const e of y.edits || []) {
+      const find = String(e.find || "").trim(), rep = String(e.replace ?? "").trim().replace(/^#+\s*/, "");
+      if (!find) continue;
+      const k = ["title", "reflection", "prayer"].find(k => x[k].includes(find));
+      if (!k || (k === "title" && !rep)) { console.log(`  ${date} edit not placed: ${find.slice(0, 80)}`); continue; }
+      x[k] = x[k].replace(find, () => rep).replace(/ {2,}/g, " ").replace(/\n{3,}/g, "\n\n").replace(/ +\n/g, "\n").trim();
+    }
   }
   report[date] = { clean, ref: p.ref, problems: log, before, after: { ...x } };
   if (!clean) return "NOT CLEAN";

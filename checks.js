@@ -117,7 +117,7 @@ export function skyFacts(date) {
 
 // Plain facts that devotionals keep getting wrong. Both the writer and the checker get them.
 export const KNOWN = `- The Milky Way's glow is the light of stars too many and too far to see one by one. Dust between them mostly blocks light and makes the dark lanes.
-- Light from the stars we see by eye left them between about 4 years and a few thousand years ago. For the nearest bright ones it is well within a lifetime: Sirius 8.6 years, Vega 25, Arcturus 37. So it is wrong to say that every star's light is older than the reader, or that any star seen by eye shines from before there were people.
+- Light from the stars we see by eye left them between about 4 years and a few thousand years ago. For the nearest bright ones it is well within a lifetime: Sirius 8.6 years, Vega 25, Arcturus 37. So it is wrong to say that every star's light is older than the reader, or that any star seen by eye shines from before there were people. But a typical star seen by eye is some hundreds of light years away, so it is just as wrong to say that MOST starlight is younger than a lifetime. Safe wording: some of it left a few years ago, some of it many centuries ago.
 - Practically every star seen by eye still exists.
 - The Andromeda Galaxy, about 2.5 million light years away, is the farthest thing most people can see without a telescope.
 - Sunlight takes about 8 minutes to reach us, moonlight a little over a second. The Moon and planets shine by reflected sunlight.
